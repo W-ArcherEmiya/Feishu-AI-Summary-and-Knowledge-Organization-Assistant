@@ -1,0 +1,6 @@
+fastapi
+numpy
+pypdf
+python-multipart
+qdrant-client
+uvicorn

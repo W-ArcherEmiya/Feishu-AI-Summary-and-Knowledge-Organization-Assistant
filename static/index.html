@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>飞书知识助手</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <h1>飞书知识助手</h1>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-tabs">
+            <button type="button" class="hero-tab" data-hero-panel="features">功能</button>
+            <button type="button" class="hero-tab" data-hero-panel="about">关于</button>
+          </div>
+          <div id="heroFeatures" class="hero-panel-view hidden">
+            <div class="metric">
+              <span>功能一</span>
+              <strong>摘要、关键词、行动项与结构化整理</strong>
+            </div>
+            <div class="metric">
+              <span>功能二</span>
+              <strong>多模型切换、模板整理、飞书推送与 CSV 导出</strong>
+            </div>
+            <div class="metric">
+              <span>功能三</span>
+              <strong>多文档知识库、RAG 检索、Agent 指令与轨迹查看</strong>
+            </div>
+          </div>
+          <div id="heroAbout" class="hero-panel-view hidden">
+            <div class="metric">
+              <span>定位</span>
+              <strong>把飞书里的会议、课堂和阅读内容整理成可复用的知识资产。</strong>
+            </div>
+            <div class="metric">
+              <span>适合场景</span>
+              <strong>会议纪要、课堂总结、阅读摘要、项目知识沉淀与多文档问答。</strong>
+            </div>
+            <div class="metric">
+              <span>当前形态</span>
+              <strong>FastAPI + 多模型 + 本地知识库 + Agent Workflow 的可运行演示版。</strong>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel sidebar-panel">
+            <div class="agent-session-box">
+              <div class="section-head compact agent-session-head">
+                <h3>最近 Agent 轨迹</h3>
+                <button type="button" class="ghost" id="clearAgentSessionsBtn">清除</button>
+              </div>
+            <div id="agentSessionsEmpty" class="empty-inline">还没有 Agent 执行记录。</div>
+            <div id="agentSessions" class="agent-session-list hidden"></div>
+            <div id="agentSessionDetailEmpty" class="empty-inline">点击一条轨迹查看详细步骤。</div>
+            <div id="agentSessionDetail" class="agent-session-detail hidden"></div>
+          </div>
+        </aside>
+
+        <section class="panel input-panel" id="inputPanel">
+          <div class="section-head">
+            <div>
+              <h2>内容整理与参数设置</h2>
+            </div>
+            <span id="configStatus" class="badge neutral">读取配置中</span>
+          </div>
+
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="text">Text</button>
+            <button type="button" class="mode-btn" data-mode="url">URL</button>
+            <button type="button" class="mode-btn" data-mode="document">Document</button>
+            <button type="button" class="mode-btn" data-mode="audio">Audio</button>
+          </div>
+
+          <div class="agent-box">
+            <label class="field">
+              <span>Agent 指令</span>
+              <input
+                id="agentCommand"
+                type="text"
+                placeholder="例如：把当前内容加入知识库 / 根据勾选文档回答这个问题 / 先总结，再加入知识库，最后导出行动项 CSV"
+              />
+            </label>
+            <div class="form-actions slim">
+              <button type="button" class="primary" id="runAgentBtn">运行</button>
+            </div>
+            <div id="agentMessageBox" class="message hidden"></div>
+          </div>
+
+          <form id="analyzeForm">
+            <input type="hidden" id="inputMode" value="text" />
+
+            <label class="field">
+              <span>文档标题</span>
+              <input id="documentTitle" type="text" placeholder="可选：用于加入知识库后的文档名称" />
+            </label>
+
+            <label class="field" id="textField">
+              <span>文本内容</span>
+              <textarea id="textContent" rows="6" placeholder="把飞书文档正文、会议记录、课堂笔记或阅读内容粘贴到这里"></textarea>
+            </label>
+
+            <label class="field hidden" id="urlField">
+              <span>公开链接</span>
+              <input id="sourceUrl" type="url" placeholder="https://..." />
+              <small>如果是私有飞书文档，建议直接粘贴正文内容。</small>
+            </label>
+
+            <label class="field hidden" id="fileField">
+              <span id="fileFieldLabel">上传文件</span>
+              <input id="uploadFile" type="file" />
+              <small id="fileFieldHint">支持常见文档和录音音频格式。</small>
+            </label>
+
+            <details class="settings-accordion" id="settingsAccordion">
+              <summary>模型与推送设置</summary>
+
+              <div class="settings-accordion-body">
+                <div class="grid two">
+                  <label class="field">
+                    <span>模型提供商</span>
+                    <select id="provider">
+                      <option value="openai">OpenAI</option>
+                      <option value="gemini">Gemini</option>
+                      <option value="mock">本地演示</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>模型名称</span>
+                    <input id="model" type="text" />
+                  </label>
+                </div>
+
+                <div class="grid two">
+                  <label class="field">
+                    <span>输出模板</span>
+                    <select id="template">
+                      <option value="general">通用摘要</option>
+                      <option value="meeting">会议纪要</option>
+                      <option value="class">课堂总结</option>
+                      <option value="reading">阅读摘要</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>API Key</span>
+                    <input id="apiKey" type="password" placeholder="可选：不填则读取 .env" autocomplete="off" />
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span>飞书机器人 Webhook</span>
+                  <div class="webhook-combo">
+                    <input id="webhookUrl" type="url" placeholder="可选：生成结果后可一键推送" autocomplete="off" />
+                    <button type="button" class="webhook-toggle" id="webhookToggle" aria-label="展开 Webhook 列表"></button>
+                    <div id="webhookMenu" class="webhook-menu hidden">
+                      <button type="button" class="webhook-add" id="webhookAddBtn">新增地址</button>
+                      <div id="webhookEditor" class="webhook-editor hidden">
+                        <input id="webhookAlias" type="text" placeholder="填写群名称 / 机器人名称" maxlength="40" />
+                        <div class="webhook-editor-actions">
+                          <button type="button" class="ghost-btn" id="webhookSaveBtn">保存</button>
+                          <button type="button" class="ghost-btn" id="webhookCancelBtn">取消</button>
+                        </div>
+                      </div>
+                      <div id="webhookOptions" class="webhook-options"></div>
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </details>
+
+            <div class="form-actions quad-actions">
+              <button type="submit" class="primary" id="analyzeBtn">开始整理</button>
+              <button type="button" class="secondary" id="saveDocBtn">加入知识库</button>
+              <button type="button" class="secondary" id="exportCsvBtn" disabled>导出 CSV</button>
+              <button type="button" class="secondary" id="pushBtn" disabled>推送到飞书</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel output-panel" id="outputPanel">
+          <div class="section-head">
+            <div>
+              <h2>结构化结果与导出</h2>
+            </div>
+            <span id="resultMeta" class="badge hidden"></span>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <p>结果会显示在这里。</p>
+            <small>建议先用“本地演示”模式确认流程，再切换到 OpenAI 或 Gemini。</small>
+          </div>
+
+          <div id="loadingState" class="loading hidden">正在整理内容，请稍候...</div>
+
+          <div id="resultView" class="result-view hidden">
+            <article class="result-card summary-card"><h3>摘要</h3><p id="summary"></p></article>
+            <article class="result-card"><h3>关键词</h3><div id="keywords" class="chip-row"></div></article>
+            <article class="result-card"><h3>自动标签</h3><div id="tags" class="chip-row"></div></article>
+            <article class="result-card"><h3>行动项</h3><ul id="actionItems"></ul></article>
+            <article class="result-card">
+              <h3>结构化行动项</h3>
+              <div id="structuredActionItems" class="structured-list"></div>
+            </article>
+            <article class="result-card"><h3>复习问题</h3><ul id="reviewQuestions"></ul></article>
+            <article class="result-card"><h3>后续建议</h3><ul id="followUps"></ul></article>
+          </div>
+
+          <div id="messageBox" class="message hidden"></div>
+        </section>
+      </main>
+
+      <section class="panel knowledge-panel" id="knowledgePanel">
+        <div class="section-head">
+          <div>
+            <h2>多文档知识库与问答</h2>
+          </div>
+          <div class="inline-actions">
+            <span id="libraryCount" class="badge info">0 篇文档</span>
+            <span id="librarySelectionCount" class="badge neutral">已选 0 篇</span>
+            <button type="button" class="ghost-btn" id="exportLibraryCsvBtn">批量导出 CSV</button>
+            <button type="button" class="ghost-btn" id="clearLibraryBtn">清空知识库</button>
+          </div>
+        </div>
+        <div id="libraryMessageBox" class="message hidden"></div>
+
+        <p class="section-tip">把上方任意文本或链接加入知识库后，可以勾选多篇文档一起问答。</p>
+
+        <div class="knowledge-grid">
+          <div>
+            <p class="column-label">知识库文档</p>
+            <div id="libraryEmpty" class="empty-state compact">
+              <p>知识库里还没有文档。</p>
+              <small>先在左上角输入内容，然后点击“加入知识库”。</small>
+            </div>
+            <div id="libraryList" class="doc-list hidden"></div>
+          </div>
+
+          <div>
+            <label class="field question-field">
+              <span>知识库问题</span>
+              <textarea id="questionInput" rows="6" placeholder="例如：多个会议里重复提到的风险有哪些？下周要推进的动作是什么？"></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="button" class="primary" id="askBtn">开始问答</button>
+            </div>
+
+            <div id="qaEmpty" class="empty-state compact">
+              <p>问答结果会显示在这里。</p>
+              <small>默认会使用所有已勾选文档做检索。</small>
+            </div>
+
+            <div id="qaResult" class="result-view hidden">
+              <article class="result-card summary-card">
+                <h3>回答</h3>
+                <p id="answerText" class="pre-wrap"></p>
+              </article>
+              <article class="result-card">
+                <h3>相关标签</h3>
+                <div id="answerTags" class="chip-row"></div>
+              </article>
+              <article class="result-card">
+                <h3>引用片段</h3>
+                <div id="citations"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
